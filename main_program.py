@@ -20,7 +20,7 @@ def main_menu():
         elif userChoice == "2":
             print("\nYou selected Anti-forensics Tool")
             import mime
-            mime.mime()
+            mime.anti_forensics_menu()
         elif userChoice == "3":
             print("\nPlace all files in the same directory as the main program.")
             print("\nSteganography Tool - Encode: Image and text file are required. The text file will be hidden within the image.")
@@ -33,5 +33,24 @@ def main_menu():
             print("Invalid choice. Please try again.")
 
 
+def _build_arg_parser():
+    import argparse
+    parser = argparse.ArgumentParser(description="Cyber Security Toolkit")
+    subparsers = parser.add_subparsers(dest="command")
+
+    detect_parser = subparsers.add_parser(
+        "detect", help="Run steganalysis (RS + chi-square) on an image file"
+    )
+    detect_parser.add_argument("file", help="Path to the image file to analyze")
+
+    return parser
+
+
 if __name__ == "__main__":
-    main_menu()
+    args = _build_arg_parser().parse_args()
+
+    if args.command == "detect":
+        import steganalysis
+        steganalysis.print_report(args.file)
+    else:
+        main_menu()

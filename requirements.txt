@@ -1,4 +1,4 @@
 pillow
-numpy
+numpy>=1.19,<1.20
 cryptography>=39,<41
 pytest>=6.2,<7

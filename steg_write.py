@@ -5,6 +5,7 @@ from PIL import Image
 import numpy as np
 
 import crypto
+import scatter
 
 HEADER_FORMAT = ">I"  # 32-bit big-endian byte count
 HEADER_SIZE = struct.calcsize(HEADER_FORMAT)
@@ -98,6 +99,54 @@ def encode_encrypted_image(image_path, message, passphrase, output_path="./encod
         + ciphertext
     )
     new_img = _embed_blob(pixels, blob)
+    new_img.save(output_path, format="PNG")
+    return output_path
+
+
+def encode_scattered_image(image_path, message, passphrase, output_path="./encoded_image.png"):
+    """Like encode_encrypted_image, but the ciphertext body is embedded at
+    a key-derived permuted set of positions instead of sequentially, so
+    the embedding signal is diluted across the whole image rather than
+    concentrated in a contiguous prefix. The header (magic, salt, nonce,
+    body_len) stays sequential from position 0 and is readable without a
+    key — its stored salt is what lets decode regenerate the same
+    permutation for the body."""
+    _require_png_output(output_path)
+
+    img = Image.open(image_path).convert("RGB")
+    pixels = np.array(img)
+    flattened_pixels = pixels.flatten().copy()
+
+    salt, aes_key, scatter_seed = crypto.derive_keys(passphrase)
+    nonce, ciphertext = crypto.encrypt(aes_key, message.encode("utf-8"))
+
+    header_bit_count = crypto.HEADER_SIZE * 8
+    body_region_size = flattened_pixels.size - header_bit_count
+    capacity = body_region_size // 8
+    if len(ciphertext) > capacity:
+        raise ValueError(
+            f"Encrypted message too large: needs {len(ciphertext)} bytes, "
+            f"image capacity is {capacity} bytes."
+        )
+
+    header = (
+        crypto.MAGIC
+        + salt
+        + nonce
+        + struct.pack(crypto.BODY_LEN_FORMAT, len(ciphertext))
+    )
+    header_bits = np.unpackbits(np.frombuffer(header, dtype=np.uint8))
+    flattened_pixels[:header_bit_count] = (
+        flattened_pixels[:header_bit_count] & 0xFE
+    ) | header_bits
+
+    permutation = scatter.generate_permutation(scatter_seed, body_region_size)
+    body_positions = permutation[:len(ciphertext) * 8] + header_bit_count
+    body_bits = np.unpackbits(np.frombuffer(ciphertext, dtype=np.uint8))
+    flattened_pixels[body_positions] = (flattened_pixels[body_positions] & 0xFE) | body_bits
+
+    new_pixels = flattened_pixels.reshape(pixels.shape)
+    new_img = Image.fromarray(new_pixels.astype('uint8'), 'RGB')
     new_img.save(output_path, format="PNG")
     return output_path
 

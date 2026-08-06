@@ -162,7 +162,7 @@ def _build_arg_parser():
     return parser
 
 
-if __name__ == "__main__":
+def main():
     args = _build_arg_parser().parse_args()
 
     if args.command == "encode":
@@ -176,3 +176,7 @@ if __name__ == "__main__":
         _run_scan(args)
     else:
         main_menu()
+
+
+if __name__ == "__main__":
+    main()

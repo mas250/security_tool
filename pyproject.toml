@@ -1,0 +1,10 @@
+# Package metadata lives in setup.cfg, not the [project] table here.
+# PEP 621's [project] table requires setuptools>=61, which dropped
+# Python 3.6 support (this project's target interpreter, per
+# requirements.txt) — no setuptools version installable on 3.6 supports
+# it. This file only declares the build backend (PEP 518), which every
+# setuptools version understands.
+
+[build-system]
+requires = ["setuptools>=40.8.0", "wheel"]
+build-backend = "setuptools.build_meta"

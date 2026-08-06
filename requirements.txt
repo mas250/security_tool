@@ -1,0 +1,4 @@
+pillow
+numpy
+cryptography
+pytest>=6.2,<7
